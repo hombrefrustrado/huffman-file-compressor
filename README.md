@@ -6,6 +6,7 @@ A lightweight, lossless text file compressor and decompressor written in Java us
 
 - **Lossless bit-level compression**: Encodes characters into variable-length prefix-free binary codes packed into raw bytes.
 - **Exact decompression**: Stores the serialized Huffman tree and original character count in a master key file to cleanly handle trailing padding bits.
+- **CLI-ready**: Includes a built-in command-line interface (`encode` / `decode`) and a `build.sh` script that packages an executable JAR.
 - **Zero external dependencies**: Built entirely with the Java Standard Library.
 - **Sample test files**: Includes sample inputs of varying sizes (up to ~2 MB) under `src/FicherosDePrueba/`.
 
@@ -13,7 +14,8 @@ A lightweight, lossless text file compressor and decompressor written in Java us
 
 ```text
 .
-├── MANIFEST.MF
+├── build.sh                       # Compiles sources and packages build/huffman.jar
+├── MANIFEST.MF                    # JAR entry-point manifest (Main-Class: JFLEX.Main)
 └── src/
     ├── FicherosDePrueba/          # Sample text files for testing
     │   ├── a.txt
@@ -21,7 +23,7 @@ A lightweight, lossless text file compressor and decompressor written in Java us
     │   ├── loreIpsum.txt
     │   └── sample-2mb-text-file.txt
     ├── JFLEX/
-    │   ├── Main.java              # Entry point, file I/O, Codificar / Decodificar
+    │   ├── Main.java              # CLI entry point, file I/O, Codificar / Decodificar
     │   ├── HuffmanCoding.java     # Tree construction, code generation, bit packing/unpacking
     │   ├── Nodo.java              # Serializable Huffman tree node
     │   └── ClavesArchivoMaestro.java  # Container for the tree root and character count
@@ -48,18 +50,34 @@ A lightweight, lossless text file compressor and decompressor written in Java us
 ## Getting Started
 
 ### Prerequisites
-- **JDK 11 or higher** (uses `InputStream.readAllBytes` and `Files.readString`).
+- **JDK 15 or higher** (uses text blocks, switch expressions, `InputStream.readAllBytes`, and `Files.readString`).
 
-### Compile & Run
+### Build
 
-From the repository root:
+From the repository root, run the build script to compile the project and package an executable JAR at `build/huffman.jar`:
 
 ```bash
-javac -d out src/JFLEX/*.java
-java -cp out JFLEX.Main
+./build.sh
 ```
 
-By default, `Main.main` compresses `src/FicherosDePrueba/sample-2mb-text-file.txt` into `nuevo_archivo.txt` (with metadata in `archivo_maestro.txt`) and then decodes it back to `nuevo_archivo2.txt`.
+### CLI Usage
+
+```bash
+# Show help
+java -jar build/huffman.jar --help
+
+# Compress a text file
+java -jar build/huffman.jar encode -i src/FicherosDePrueba/sample-2mb-text-file.txt -o compressed.bin -k master.key
+
+# Decompress back to text
+java -jar build/huffman.jar decode -i compressed.bin -o restored.txt -k master.key
+```
+
+**Options:**
+- `-i`, `--input <file>` — Input file path (required)
+- `-o`, `--output <file>` — Output file path (required)
+- `-k`, `--key <file>` — Master key file path (required)
+- `-h`, `--help` — Display usage instructions
 
 ### Programmatic Usage
 
@@ -78,6 +96,9 @@ Main.Decodificar("compressed.bin", "decoded.txt", "master.key");
 
 - **Single-pass file reading during compression**:
   Earlier versions read the source file twice—once to count character frequencies and a second time to load the text for encoding. Combining frequency counting and text buffering (`StringBuilder`) into a single `BufferedReader` loop avoids redundant disk I/O, which is especially noticeable on multi-megabyte files.
+
+- **Zero-dependency CLI parser & bash build script**:
+  Rather than introducing a build system (Maven/Gradle) and an external CLI library such as Picocli for just two subcommands (`encode`/`decode`) and three flags (`-i`, `-o`, `-k`), argument parsing is implemented in pure Java inside `Main.main`. Combined with `build.sh`, anyone with a JDK can compile and run the standalone JAR with a single command.
 
 - **Exact character count for padding-safe decoding**:
   Since encoded bitstreams are rarely a multiple of 8 bits, the last byte is zero-padded on the right. Persisting the original character count alongside the serialized Huffman tree guarantees that decompression terminates at the exact end of the message without decoding trailing padding bits as extra characters.

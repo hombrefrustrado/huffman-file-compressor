@@ -109,8 +109,99 @@ public class Main {
         guardarFichero(texto,nuevo_archivo);
     }
 
-    public static void main(String[] args) throws IOException {
-        Codificar("./src/FicherosDePrueba/sample-2mb-text-file.txt","nuevo_archivo.txt","archivo_maestro.txt");
-        Decodificar("nuevo_archivo.txt","nuevo_archivo2.txt","archivo_maestro.txt");
+    private static void printUsage() {
+        System.out.println("""
+                Huffman Text File Compressor
+
+                Usage:
+                  java -jar build/huffman.jar <command> [options]
+
+                Commands:
+                  encode    Compress a text file into a binary file + master key
+                  decode    Decompress a binary file using its master key
+
+                Options:
+                  -i, --input <file>    Input file path (required)
+                  -o, --output <file>   Output file path (required)
+                  -k, --key <file>      Master key file path (required)
+                  -h, --help            Show this help message
+
+                Examples:
+                  java -jar build/huffman.jar encode -i input.txt -o compressed.bin -k master.key
+                  java -jar build/huffman.jar decode -i compressed.bin -o restored.txt -k master.key
+                """);
+    }
+
+    public static void main(String[] args) {
+        if (args.length == 0 || args[0].equals("-h") || args[0].equals("--help")) {
+            printUsage();
+            return;
+        }
+
+        String command = args[0].toLowerCase(Locale.ROOT);
+        if (!command.equals("encode") && !command.equals("decode")) {
+            System.err.println("Error: unknown command '" + args[0] + "'. Expected 'encode' or 'decode'.");
+            printUsage();
+            System.exit(1);
+        }
+
+        String input = null;
+        String output = null;
+        String key = null;
+
+        for (int i = 1; i < args.length; i++) {
+            String arg = args[i];
+            switch (arg) {
+                case "-h", "--help" -> {
+                    printUsage();
+                    return;
+                }
+                case "-i", "--input" -> {
+                    if (i + 1 >= args.length) {
+                        System.err.println("Error: missing value for " + arg);
+                        System.exit(1);
+                    }
+                    input = args[++i];
+                }
+                case "-o", "--output" -> {
+                    if (i + 1 >= args.length) {
+                        System.err.println("Error: missing value for " + arg);
+                        System.exit(1);
+                    }
+                    output = args[++i];
+                }
+                case "-k", "--key" -> {
+                    if (i + 1 >= args.length) {
+                        System.err.println("Error: missing value for " + arg);
+                        System.exit(1);
+                    }
+                    key = args[++i];
+                }
+                default -> {
+                    System.err.println("Error: unknown option '" + arg + "'");
+                    printUsage();
+                    System.exit(1);
+                }
+            }
+        }
+
+        if (input == null || output == null || key == null) {
+            System.err.println("Error: --input, --output, and --key are all required.");
+            printUsage();
+            System.exit(1);
+        }
+
+        try {
+            if (command.equals("encode")) {
+                Codificar(input, output, key);
+                System.out.println("Encoded '" + input + "' -> '" + output + "' (key: '" + key + "')");
+            } else {
+                Decodificar(input, output, key);
+                System.out.println("Decoded '" + input + "' -> '" + output + "'");
+            }
+        } catch (Exception e) {
+            System.err.println("Error: " + e.getMessage());
+            System.exit(1);
+        }
     }
 }
