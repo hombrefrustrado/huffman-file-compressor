@@ -9,12 +9,6 @@ import java.util.stream.Collectors;
 public class Main {
     public static Map<Character,Integer> Tokens = new HashMap<>();
 
-    public static void anyadirToken(String text){
-        char caracter = text.toCharArray()[0];
-
-        Tokens.put(caracter, Tokens.getOrDefault(caracter,0)+1);
-    }
-
     public static void imprimirTokens() {
 
         PriorityQueue<Map.Entry<Character, Integer>> pq = new PriorityQueue<>(
@@ -81,16 +75,23 @@ public class Main {
         if(archivo==null)
             throw new IllegalArgumentException("El archivo no puede ser nulo");
 
-        Lector lector;
-        try {
-            lector = new Lector(new FileReader(archivo));
-            lector.yylex();
+        Tokens.clear();
+        StringBuilder sb = new StringBuilder();
+
+        try (BufferedReader br = new BufferedReader(new FileReader(archivo))){
+            int c;
+            while ((c = br.read()) != -1 ){
+                char caracter = (char) c;
+                Tokens.put(caracter, Tokens.getOrDefault(caracter,0) + 1);
+                sb.append(caracter);
+            }
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+
         Nodo raiz = HuffmanCoding.construirHuffman(Tokens);
 
-        String mensaje = Files.readString(Path.of(archivo));
+        String mensaje = sb.toString();
         Map<Character, String> mapaCodigos = new HashMap<>();
         HuffmanCoding.generarCodigos(raiz, "", mapaCodigos);
 
